@@ -1,0 +1,728 @@
+{
+  "name": "Verify new Typeform leads with Flatverify before they enter your HubSpot sequence",
+  "nodes": [
+    {
+      "parameters": {
+        "formId": "",
+        "simplifyAnswers": true,
+        "onlyAnswers": true
+      },
+      "id": "bb2a66db-d6d4-5ddd-96e2-b8814e36cf6f",
+      "name": "When a Typeform Is Submitted",
+      "type": "n8n-nodes-base.typeformTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9cd16ad7-d7a3-5184-85f1-13f741bfe95b",
+              "name": "email_question",
+              "value": "Work email",
+              "type": "string"
+            },
+            {
+              "id": "52dc1159-4faa-5f2c-bd73-aa96bd1450e6",
+              "name": "first_name_question",
+              "value": "First name",
+              "type": "string"
+            },
+            {
+              "id": "e3bd0db7-0d33-5a32-81b1-081ba0c8d750",
+              "name": "last_name_question",
+              "value": "Last name",
+              "type": "string"
+            },
+            {
+              "id": "1c923318-41cf-518f-9974-617bc0073618",
+              "name": "company_question",
+              "value": "Company",
+              "type": "string"
+            },
+            {
+              "id": "8abe3968-310b-58b3-ba79-8b128fd82bf7",
+              "name": "retry_unknown_after_minutes",
+              "value": 30,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "6526e82b-1151-5da6-95b2-9ca6f637ad6e",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Typeform answers are keyed by question title; Settings names the four questions.\nconst s = $('Settings').first().json;\nreturn $input.all().map((item) => {\n  const a = item.json;\n  return { json: {\n    email: String(a[s.email_question] ?? '').trim().toLowerCase(),\n    first_name: String(a[s.first_name_question] ?? '').trim(),\n    last_name: String(a[s.last_name_question] ?? '').trim(),\n    company: String(a[s.company_question] ?? '').trim(),\n  } };\n});"
+      },
+      "id": "80a1ca9f-a895-5cbb-96c5-2dc1444fa85e",
+      "name": "Map Form Answers to a Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7d6a9af0-aa1f-5167-9913-bcd9c8f14dfe",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d5742b50-eb05-5481-b61f-5c70b70efb90",
+      "name": "Has an Email Address",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "email",
+        "operation": "verify",
+        "email": "={{ $json.email }}"
+      },
+      "id": "943d52d6-a35a-5455-9469-58d9517a6b37",
+      "name": "Verify the Email with Flatverify",
+      "type": "n8n-nodes-flatverify.flatverify",
+      "typeVersion": 1,
+      "position": [
+        960,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a45dc7c3-5487-5211-bbf9-3bd9d30cc68b",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "valid",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Valid"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5a380a99-b8e8-5552-8d0d-7ee86babce81",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "risky",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Risky"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e1ec70bd-fa43-51b3-8f5a-80dd0fdfa862",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "invalid",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Invalid"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Unknown"
+        }
+      },
+      "id": "db9e0e80-0cc5-5c1e-b00c-c21662a133e6",
+      "name": "Route by Status",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "contact",
+        "operation": "upsert",
+        "email": "={{ $('Map Form Answers to a Lead').item.json.email }}",
+        "additionalFields": {
+          "firstName": "={{ $('Map Form Answers to a Lead').item.json.first_name }}",
+          "lastName": "={{ $('Map Form Answers to a Lead').item.json.last_name }}",
+          "companyName": "={{ $('Map Form Answers to a Lead').item.json.company }}",
+          "leadStatus": "NEW"
+        },
+        "options": {}
+      },
+      "id": "eb40f22f-5b54-5fa9-a5e7-f530c8a6a38e",
+      "name": "Add Valid Lead to HubSpot as New",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "contact",
+        "operation": "upsert",
+        "email": "={{ $('Map Form Answers to a Lead').item.json.email }}",
+        "additionalFields": {
+          "firstName": "={{ $('Map Form Answers to a Lead').item.json.first_name }}",
+          "lastName": "={{ $('Map Form Answers to a Lead').item.json.last_name }}",
+          "companyName": "={{ $('Map Form Answers to a Lead').item.json.company }}",
+          "leadStatus": "OPEN"
+        },
+        "options": {}
+      },
+      "id": "84a6cc99-d93c-578d-a587-7a3cf1416f53",
+      "name": "Add Risky Lead to HubSpot as Open",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "text": "=Risky lead from the form: {{ $('Map Form Answers to a Lead').item.json.first_name }} {{ $('Map Form Answers to a Lead').item.json.last_name }} ({{ $('Map Form Answers to a Lead').item.json.company }}), {{ $('Map Form Answers to a Lead').item.json.email }}. Flatverify says {{ $('Route by Status').item.json.sub_status }}. Added to HubSpot as Open, not as New, so the sequence skips it.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "7ae20669-bb8e-54a5-abb6-fc56e3920f2b",
+      "name": "Tell Sales About the Risky Lead",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1680,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email": "={{ $('Map Form Answers to a Lead').item.json.email }}",
+            "first_name": "={{ $('Map Form Answers to a Lead').item.json.first_name }}",
+            "last_name": "={{ $('Map Form Answers to a Lead').item.json.last_name }}",
+            "company": "={{ $('Map Form Answers to a Lead').item.json.company }}",
+            "sub_status": "={{ $json.sub_status }}",
+            "logged_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_name",
+              "displayName": "last_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sub_status",
+              "displayName": "sub_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "logged_at",
+              "displayName": "logged_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "da0bd88e-3c7a-5792-8fc3-00b51758d65e",
+      "name": "Log the Invalid Lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $('Settings').first().json.retry_unknown_after_minutes }}",
+        "unit": "minutes"
+      },
+      "id": "f431ca07-2ba3-5837-a27d-974f7f67da2a",
+      "name": "Wait Before Checking Again",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "email",
+        "operation": "verify",
+        "email": "={{ $('Map Form Answers to a Lead').item.json.email }}"
+      },
+      "id": "8c8f0a37-e737-58ad-a806-7163353c41d5",
+      "name": "Verify the Unknown Email Again",
+      "type": "n8n-nodes-flatverify.flatverify",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "58376c90-65f7-568b-8e84-dd628abb6373",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "valid",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7b016c39-0ae8-5f94-bbc4-40ca1a70a6f3",
+      "name": "Valid on the Second Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "contact",
+        "operation": "upsert",
+        "email": "={{ $('Map Form Answers to a Lead').item.json.email }}",
+        "additionalFields": {
+          "firstName": "={{ $('Map Form Answers to a Lead').item.json.first_name }}",
+          "lastName": "={{ $('Map Form Answers to a Lead').item.json.last_name }}",
+          "companyName": "={{ $('Map Form Answers to a Lead').item.json.company }}",
+          "leadStatus": "NEW"
+        },
+        "options": {}
+      },
+      "id": "c007288f-81a2-5f59-b4ac-8d2447d95248",
+      "name": "Add Lead to HubSpot After Second Check",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        2160,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "text": "=A form lead could not be verified, please look at it by hand: {{ $('Map Form Answers to a Lead').item.json.email }} ({{ $('Map Form Answers to a Lead').item.json.company }}). Error: {{ $json.error ?? $json.sub_status }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "4d538c5d-24e0-5390-9dae-0c98fcec3918",
+      "name": "Alert: Lead Could Not Be Checked",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2160,
+        480
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "fc8cfb54-a19b-5545-9734-55bbd6f6a864",
+      "name": "Skip: No Email in the Form",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        960,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "# Verify new form leads before your HubSpot sequence\n\nEvery new Typeform lead is checked by Flatverify before it reaches HubSpot. Only valid leads enter HubSpot as New, so the sequence never emails an address that bounces.\n\n### Who it is for\nSales and marketing teams that send every inbound lead into a HubSpot sequence.\n\n### How it works\n1. Typeform sends the submission; the answers become one lead.\n2. Flatverify verifies the email.\n3. Valid: HubSpot contact with lead status New (enroll New leads in your sequence with a HubSpot workflow).\n4. Risky: HubSpot contact with lead status Open plus a Slack note.\n5. Invalid: logged in Google Sheets, never in HubSpot.\n6. Unknown: checked again after 30 minutes; errors go to Slack.\n\n### Set up\n1. Typeform credential, pick your form in the trigger.\n2. In Settings, type the exact question titles.\n3. HubSpot app token credential on the three HubSpot nodes.\n4. Google Sheets credential and a sheet with the columns email, first_name, last_name, company, sub_status, logged_at.\n5. Slack credential and a channel on both Slack nodes.\n6. Flatverify credential on both Flatverify nodes.\n\n### Change it\nSwap Typeform for any form trigger, or HubSpot for your CRM. The routing works on status and sub_status.\n\n### Community node\nThis template uses the verified community node **n8n-nodes-flatverify** (1.0.0, [npm](https://www.npmjs.com/package/n8n-nodes-flatverify)). On n8n Cloud and self-hosted: open the nodes panel, search Flatverify and install it. Create a Flatverify API credential with a key from app.flatverify.com/api-keys.\n\n### About Flatverify\nFlatverify checks email addresses on a flat monthly plan. Every plan is unlimited; plans differ only in speed, so re-checks never cost extra. Each address comes back valid, invalid, risky or unknown with a one-word reason (sub_status) such as catch_all, role_account or mailbox_not_found.",
+        "height": 864,
+        "width": 640,
+        "color": 4
+      },
+      "id": "4c32e97d-f0e2-5db7-9286-3bbade277f1d",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Intake\n\nTypeform sends each submission. Settings names the questions that hold email, name and company; the Code node turns the answers into one clean lead.",
+        "height": 330,
+        "width": 940,
+        "color": 7
+      },
+      "id": "becec838-09da-5af4-af15-4c5b3b836adb",
+      "name": "Note 1: 1. Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Verify and route\n\nFlatverify checks the address in about a second. Valid leads go to HubSpot with lead status New, which your HubSpot workflow uses to enroll them in the sequence. Risky leads (catch-all domains, role addresses) go in as Open and Slack tells sales. Invalid leads never reach HubSpot; they are logged in a sheet.",
+        "height": 778,
+        "width": 940,
+        "color": 5
+      },
+      "id": "fa155fa3-6702-5dab-b44c-e647805d49f3",
+      "name": "Note 2: 2. Verify and route",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        900,
+        -508
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Unknown answers\n\nSome mail servers answer late. The lead waits, gets checked once more, and only a valid answer adds it. Anything else, and any error of the first check, goes to Slack for a human look.",
+        "height": 570,
+        "width": 940,
+        "color": 3
+      },
+      "id": "4d3fe95e-9f9d-56ef-b3cf-170156e45c7e",
+      "name": "Note 3: 3. Unknown answers",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1380,
+        80
+      ]
+    }
+  ],
+  "connections": {
+    "When a Typeform Is Submitted": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Map Form Answers to a Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Form Answers to a Lead": {
+      "main": [
+        [
+          {
+            "node": "Has an Email Address",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has an Email Address": {
+      "main": [
+        [
+          {
+            "node": "Verify the Email with Flatverify",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: No Email in the Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify the Email with Flatverify": {
+      "main": [
+        [
+          {
+            "node": "Route by Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert: Lead Could Not Be Checked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Status": {
+      "main": [
+        [
+          {
+            "node": "Add Valid Lead to HubSpot as New",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add Risky Lead to HubSpot as Open",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log the Invalid Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait Before Checking Again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Risky Lead to HubSpot as Open": {
+      "main": [
+        [
+          {
+            "node": "Tell Sales About the Risky Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Checking Again": {
+      "main": [
+        [
+          {
+            "node": "Verify the Unknown Email Again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify the Unknown Email Again": {
+      "main": [
+        [
+          {
+            "node": "Valid on the Second Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid on the Second Check": {
+      "main": [
+        [
+          {
+            "node": "Add Lead to HubSpot After Second Check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert: Lead Could Not Be Checked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

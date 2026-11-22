@@ -1,0 +1,18 @@
+{
+	"node": "n8n-nodes-flatverify.flatverify",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Sales", "Marketing & Content", "Data & Storage"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/argorant/n8n-nodes-flatverify?tab=readme-ov-file#credentials"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/argorant/n8n-nodes-flatverify?tab=readme-ov-file"
+			}
+		]
+	}
+}
